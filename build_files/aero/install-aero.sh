@@ -38,15 +38,23 @@ sed -e 's/^Name=.*/Name=Test Desktop (Windows 7 style)/' \
 rm "$S/aerothemeplasma.desktop"
 
 ### 4. Check that every compiled file can find the libraries it needs.
+# Some plugins link to other plugins we ship (e.g. the smodglow effect needs the SMOD
+# window decoration, which KWin loads first). Those live in plugin folders that ldd
+# doesn't search, so anything we ship ourselves counts as present.
+set +x  # this loop is noisy; only print problems
+shipped_libs=$(grep -E '\.so(\.[0-9]+)*$' "$INFO/files.txt" | xargs -r -d '\n' -n1 basename | sort -u)
 missing=0
 while IFS= read -r f; do
     [[ -f "$f" && ! -L "$f" ]] || continue
-    if out=$(ldd "$f" 2>/dev/null) && grep -q 'not found' <<< "$out"; then
-        echo "MISSING LIBRARIES for $f:"
-        grep 'not found' <<< "$out"
-        missing=1
-    fi
+    out=$(ldd "$f" 2>/dev/null) || continue   # not an ELF file
+    while read -r lib _; do
+        if ! grep -qxF "$lib" <<< "$shipped_libs"; then
+            echo "MISSING LIBRARY for $f: $lib"
+            missing=1
+        fi
+    done < <(grep 'not found' <<< "$out")
 done < "$INFO/files.txt"
+set -x
 if [[ $missing -ne 0 ]]; then
     echo "Some AeroThemePlasma files are missing libraries, see above" >&2
     exit 1

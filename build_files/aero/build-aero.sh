@@ -17,6 +17,9 @@ INFO="$OUT/usr/share/test/aero"
 
 mkdir -p "$SRC" "$INFO"
 
+# Remember what the base image already has, before adding compilers and -devel packages.
+rpm -qa --qf '%{NAME}\n' | sort -u > /tmp/base-packages.txt
+
 ### Build dependencies (list from the upstream Fedora instructions, plus git and ninja).
 # --skip-unavailable: the upstream list is community-maintained and includes a few
 # old names that no longer exist in Fedora 45.
@@ -75,11 +78,13 @@ build_component aerothemeplasma-sounds    https://gitgud.io/aeroshell/atp/aeroth
 build_component aerothemeplasma           https://gitgud.io/wackyideas/aerothemeplasma.git          "$BRANCH" -DCMAKE_INSTALL_LIBEXECDIR=libexec
 
 ### Work out which packages the final image needs at runtime.
-# 1) Exact versions of the KDE/Qt packages we compiled against. KWin plugins only load
-#    into the exact KWin build they were compiled for, so the final image must match.
-rpm -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' \
+# 1) Exact versions of the packages we compiled against, for every package the base image
+#    already has. KWin plugins only load into the exact KWin build they were compiled for,
+#    so if building pulled in a newer KWin/KDE/Qt, the final image gets that same version.
+#    (Packages that only came in as build tools are not listed, so they stay out.)
+rpm -qa --qf '%{NAME} %{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' \
     | grep -E '^(kwin|kdecoration|libplasma|plasma-|libksysguard|layer-shell-qt|polkit-qt6|kf6-|qt6-)' \
-    | grep -v -E -- '-(devel|private-devel|doc|examples|static)-[0-9]' \
+    | awk 'NR==FNR {base[$1]=1; next} ($1 in base) {print $2}' /tmp/base-packages.txt - \
     | sort -u > "$INFO/runtime-packages.txt"
 
 # 2) Every shared library our compiled files link to, mapped to its package.
