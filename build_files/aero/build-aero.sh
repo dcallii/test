@@ -44,9 +44,12 @@ rpm -q kwin kwin-devel libplasma libplasma-devel plasma-workspace qt6-qtbase || 
 build_component() {
     local name="$1" url="$2" branch="$3"
     shift 3
-    if [[ -n "$branch" ]]; then
+    # Some components (e.g. aeroshell-sddm-kcm) have no Plasma/x.y branch; like upstream's
+    # install.sh, fall back to their default branch in that case.
+    if [[ -n "$branch" ]] && git ls-remote --exit-code --heads "$url" "$branch" > /dev/null; then
         git clone --depth 1 --branch "$branch" "$url" "$SRC/$name"
     else
+        [[ -n "$branch" ]] && echo "WARNING: $name has no branch $branch, using its default branch"
         git clone --depth 1 "$url" "$SRC/$name"
     fi
     echo "$name $(git -C "$SRC/$name" rev-parse HEAD)" >> "$INFO/source-versions.txt"
