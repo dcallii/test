@@ -307,7 +307,18 @@ _build-bib $target_image $tag $type $config: (_rootful_load_image target_image t
 
     args="--type ${type} "
     args+="--use-librepo=True "
-    args+="--rootfs=btrfs"
+    args+="--rootfs=btrfs "
+
+    # The installer builder finds the installer's package repositories by the image's OS name.
+    # Our image calls itself "bazzite", which the builder doesn't know, so point it at the
+    # Fedora repositories of the same version.
+    if [[ "${type}" == "iso" || "${type}" == "anaconda-iso" ]]; then
+        fedora_version=$(sudo podman run --rm --entrypoint bash "${target_image}:${tag}" \
+            -c '. /usr/lib/os-release && echo "${VERSION_ID}"')
+        mirror="https://dl.fedoraproject.org/pub/fedora/linux"
+        args+="--force-repo ${mirror}/releases/${fedora_version}/Everything/x86_64/os/ "
+        args+="--force-repo ${mirror}/updates/${fedora_version}/Everything/x86_64/ "
+    fi
 
     BUILDTMP=$(mktemp -p "${PWD}" -d -t _build-bib.XXXXXXXXXX)
 
