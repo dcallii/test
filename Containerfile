@@ -1,39 +1,30 @@
-# Allow build scripts to be referenced without being copied into the final image
+# "Test" is built on Bazzite-Deck: boots into Steam Game Mode (the SteamOS console-style
+# library), with a desktop one click away. To boot to the desktop by default instead,
+# change this to ghcr.io/ublue-os/bazzite:stable
+ARG BASE_IMAGE=ghcr.io/ublue-os/bazzite-deck:stable
+
+# Build scripts, available during the build but not copied into the final image
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 
-# Base Image
-# "Test" is built on Bazzite-Deck: boots into Steam Game Mode (the SteamOS console-style
-# library), with a KDE Plasma desktop one click away. To boot to the desktop by default
-# instead, change this to ghcr.io/ublue-os/bazzite:stable
-FROM ghcr.io/ublue-os/bazzite-deck:stable
-## Other possible base images include:
-# FROM ghcr.io/ublue-os/bazzite:testing
-# FROM ghcr.io/ublue-os/aurora:stable
-# FROM ghcr.io/ublue-os/bluefin-nvidia-open:stable
-# 
-# ... and so on, here are more base images
-# Universal Blue Images: https://github.com/orgs/ublue-os/packages
-# Fedora base image: quay.io/fedora/fedora-bootc:44
-# CentOS base images: quay.io/centos-bootc/centos-bootc:stream10
+### Stage 1: compile the Windows 7 desktop (AeroThemePlasma) from source.
+# This stage has compilers and -devel packages; only the compiled result (/out)
+# goes into the final image.
+FROM ${BASE_IMAGE} AS aero-build
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    /ctx/aero/build-aero.sh
+
+### Stage 2: the actual OS image
+FROM ${BASE_IMAGE}
 
 ### [IM]MUTABLE /opt
-## Some bootable images, like Fedora, have /opt symlinked to /var/opt, in order to
-## make it mutable/writable for users. However, some packages write files to this directory,
-## thus its contents might be wiped out when bootc deploys an image, making it troublesome for
-## some packages. Eg, google-chrome, docker-desktop.
-##
-## Uncomment the following line if one desires to make /opt immutable and be able to be used
-## by the package manager.
-
+## Uncomment to make /opt part of the image (needed by some packages, e.g. google-chrome)
 # RUN rm /opt && mkdir /opt
 
-### MODIFICATIONS
-## make modifications desired in your image and install packages by modifying the build.sh script
-## the following RUN directive does all the things required to run "build.sh" as recommended.
-
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=aero-build,source=/out,target=/aero \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \

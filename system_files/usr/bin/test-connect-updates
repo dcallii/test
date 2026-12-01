@@ -1,0 +1,36 @@
+#!/bin/bash
+# Connect this PC to the private "Test" image on GitHub so it can download updates.
+# Run once after installing:   test-connect-updates
+#
+# You need a GitHub "classic" personal access token with ONLY the read:packages scope:
+#   GitHub -> Settings -> Developer settings -> Personal access tokens -> Tokens (classic)
+#   -> Generate new token (classic) -> tick "read:packages" -> Generate
+
+set -euo pipefail
+
+IMAGE="ghcr.io/dcallii/test:latest"
+AUTH_FILE="/etc/ostree/auth.json"
+
+if [[ $EUID -ne 0 ]]; then
+    exec sudo "$0" "$@"
+fi
+
+read -rp "GitHub username [dcallii]: " GH_USER
+GH_USER="${GH_USER:-dcallii}"
+read -rsp "Paste your token (it won't show on screen): " GH_TOKEN
+echo
+
+AUTH=$(printf '%s:%s' "$GH_USER" "$GH_TOKEN" | base64 -w0)
+mkdir -p "$(dirname "$AUTH_FILE")"
+( umask 077; printf '{"auths":{"ghcr.io":{"auth":"%s"}}}\n' "$AUTH" > "$AUTH_FILE" )
+echo "Saved login to $AUTH_FILE (only readable by root)."
+
+CURRENT=$(bootc status --format=json 2>/dev/null | jq -r '.spec.image.image // empty')
+if [[ "$CURRENT" == "$IMAGE" ]]; then
+    echo "Checking for updates..."
+    bootc upgrade --check
+else
+    echo "Pointing updates at $IMAGE..."
+    bootc switch "$IMAGE"
+fi
+echo "Done. Updates will now download automatically."
