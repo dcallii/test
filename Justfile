@@ -256,7 +256,7 @@ image_name $target_image=image_name:
 # Steps:
 # 1. Check if the script is already running as root or under sudo.
 # 2. Check if target image is in the non-root podman container storage)
-# 3. If the image is found, load it into rootful podman using podman scp.
+# 3. If the image is found, load it into rootful podman (podman save | sudo podman load).
 # 4. If the image is not found, pull it from the remote repository into reootful podman.
 
 _rootful_load_image $target_image=image_name $tag=default_tag:
@@ -281,10 +281,11 @@ _rootful_load_image $target_image=image_name $tag=default_tag:
         # If the image is found, load it into rootful podman
         ID=$(just sudoif podman images --filter reference="${target_image}:${tag}" --format "'{{ '{{.ID}}' }}'")
         if [[ "$ID" != "$USER_IMG_ID" ]]; then
-            # If the image ID is not found or different from user, copy the image from user podman to root podman
-            COPYTMP=$(mktemp -p "${PWD}" -d -t _build_podman_scp.XXXXXXXXXX)
-            just sudoif TMPDIR=${COPYTMP} podman image scp ${UID}@localhost::"${target_image}:${tag}" root@localhost::"${target_image}:${tag}"
-            rm -rf "${COPYTMP}"
+            # If the image ID is not found or different from user, copy the image from user podman to root podman.
+            # Uses save | load instead of "podman image scp", which needs machinectl (systemd-container)
+            # and fails in WSL.
+            sudo -v  # ask for the password up front, so the prompt doesn't mix with the pipe
+            podman save "${target_image}:${tag}" | just sudoif podman load
         fi
     else
         # If the image is not found, pull it from the repository
