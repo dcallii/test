@@ -53,7 +53,7 @@ jobs:
         # (Pull request builds never upload artifacts, so they are allowed.)
         if: ${{ !github.event.repository.private && github.event_name != 'pull_request' }}
         run: |
-          echo "::error::This repository is public. Disk images contain Windows 7 assets and would be downloadable by anyone. Make the repository private first (see SETUP.md)."
+          echo "::error::This repository is public. Disk images contain Windows 7 assets and would be downloadable by anyone. Build the installer on your own PC instead: just rebuild-iso (see SETUP.md)."
           exit 1
 
       - name: Prepare environment

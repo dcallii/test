@@ -6,13 +6,14 @@ The Windows 7 desktop (AeroThemePlasma) includes Microsoft's Windows 7 icons, so
 Those are fine on your own PC but must not be shared publicly, so:
 
 - The **image** (the `test` package on GitHub) is **private**. Only you can download it.
-- The **repository** (this code) can stay public: it contains only build scripts, no Windows files.
-- The installer ISO is built only while the repository is **private**, because anyone can download
-  the build results of a public repository. The workflow refuses to run otherwise.
+- The **repository** (this code) is **public**: it contains only build scripts, no Windows files.
+  Public repositories get unlimited free build minutes.
+- The **installer ISO** is built on your own PC (in WSL), never on GitHub, because anyone can
+  download the build results of a public repository. The GitHub installer workflow refuses to run.
 
 ## 1. The project on GitHub (done)
 
-- Repository: `github.com/dcallii/test`
+- Repository: `github.com/dcallii/test` (public)
 - Each push to `main` starts **Build container image** (about 30–45 minutes with the Windows 7 desktop).
 
 ## 2. Make the image private
@@ -20,13 +21,24 @@ Those are fine on your own PC but must not be shared publicly, so:
 On GitHub: your profile → **Packages** → **test** → **Package settings** → **Change visibility** → **Private**.
 Do this *before* the first build that includes the Windows 7 desktop is published.
 
-## 3. Build the installer ISO
+## 3. Build the installer ISO (on this PC, in WSL)
 
-1. Repository **Settings** → **General** → scroll to the bottom → **Change visibility** → **Private**.
-2. **Actions → Build disk images → Run workflow**, choose `amd64`.
-3. When it finishes, download the `anaconda-iso` artifact from the run's page.
+One-time setup, in the Ubuntu (WSL) terminal:
 
-(You can make the repository public again afterwards if you want.)
+```
+sudo apt update
+sudo apt install -y podman just jq
+```
+
+Then build. This compiles the whole OS on your PC and turns it into an installer
+(roughly 20–40 minutes the first time):
+
+```
+cd /mnt/e/OS/test
+just rebuild-iso
+```
+
+The installer appears in `E:\OS\test\output\` (the `output` folder is never uploaded to GitHub).
 
 ## 4. Try it in a VM first
 
