@@ -13,13 +13,14 @@ cp -avf "/ctx/system_files"/. /
 # The base (Bazzite-Deck) already ships Steam, Gamescope Game Mode, KDE Plasma,
 # Mesa/AMD drivers, Proton tools and automatic updates. We only add extras here.
 
-# Kvantum: theme engine used by the Windows 7 / Aero-style themes we add in phase 2.
+# Kvantum: theme engine used by the Windows 7 / Aero theme.
 dnf5 install -y kvantum
 
-### Phase 2 (not yet): Windows 7 / Aero desktop look
-# - AeroThemePlasma (glass window borders, Win7 taskbar and Start menu)
-# - Default panel layout: bottom taskbar, Start menu on the left, clock + tray on the right
-#
+### Phase 2: Windows 7 desktop (AeroThemePlasma)
+# Compiled in a separate build stage (aero/build-aero.sh); this installs the result
+# and makes "Switch to Desktop" open the Windows 7-style desktop.
+/ctx/aero/install-aero.sh
+
 ### Phase 3 (not yet): Pop!_OS-style extras
 # - Optional auto-tiling for KDE (Pop!_OS-style)
 # - Simple power profiles (Pop!_OS-style)

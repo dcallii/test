@@ -6,7 +6,7 @@ A personal Linux distro for an all-AMD gaming desktop (Ryzen 7 7800X3D + Radeon 
 |---|---|
 | Console-style Steam game library (Game Mode) | SteamOS-style Gamescope session, via the Bazzite-Deck base |
 | Updates that can be rolled back; a system that is hard to break | Fedora Atomic / bootc (same idea as SteamOS) |
-| Windows 7-style desktop: taskbar, Start menu, Aero glass | KDE Plasma + Aero theme (phase 2) |
+| Windows 7-style desktop: taskbar, Start menu, Aero glass | KDE Plasma + AeroThemePlasma, compiled into the image |
 | Pop!_OS-style simplicity, optional tiling, power profiles | KDE add-ons (phase 3) |
 
 ## How it works
@@ -24,7 +24,7 @@ See [SETUP.md](SETUP.md) for first-time setup.
 
 ## Roadmap
 
-1. **Phase 1:** Build pipeline working, ISO installs in a VM *(current)*
-2. **Phase 2:** Windows 7 / Aero look and default taskbar layout
+1. **Phase 1:** Build pipeline working, ISO installs in a VM
+2. **Phase 2:** Windows 7 / Aero desktop (AeroThemePlasma) *(current)*
 3. **Phase 3:** Pop!_OS-style tiling and power profiles; our own branding
 4. **Phase 4:** Install on real hardware (dual-boot first), then switch over from Windows

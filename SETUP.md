@@ -1,24 +1,32 @@
-# First-time setup
+# Setup
 
-## 1. Put the project on GitHub
+## Why the image is private
 
-1. Create a new **public** repository on GitHub named `test`. Leave it empty: no README, no license.
-2. The GitHub username (`dcallii`) is already filled in, in [image-template.env](image-template.env) and [disk_config/iso.toml](disk_config/iso.toml).
-3. Push this folder to the repository.
-4. On GitHub, open the repository's **Actions** tab and enable workflows if GitHub asks.
+The Windows 7 desktop (AeroThemePlasma) includes Microsoft's Windows 7 icons, sounds and window artwork.
+Those are fine on your own PC but must not be shared publicly, so:
 
-Each push to `main` starts **Build container image**, which takes about 15–30 minutes.
+- The **image** (the `test` package on GitHub) is **private**. Only you can download it.
+- The **repository** (this code) can stay public: it contains only build scripts, no Windows files.
+- The installer ISO is built only while the repository is **private**, because anyone can download
+  the build results of a public repository. The workflow refuses to run otherwise.
 
-## 2. Make the image public
+## 1. The project on GitHub (done)
 
-The first build publishes a package called `test` under your GitHub profile, in the **Packages** tab.
-Open it, then go to **Package settings → Change visibility → Public**.
-Installed machines download their updates from here, so it has to be public.
+- Repository: `github.com/dcallii/test`
+- Each push to `main` starts **Build container image** (about 30–45 minutes with the Windows 7 desktop).
+
+## 2. Make the image private
+
+On GitHub: your profile → **Packages** → **test** → **Package settings** → **Change visibility** → **Private**.
+Do this *before* the first build that includes the Windows 7 desktop is published.
 
 ## 3. Build the installer ISO
 
-Go to **Actions → Build disk images → Run workflow** and choose `amd64`.
-When it finishes, download the `anaconda-iso` artifact from the run's page.
+1. Repository **Settings** → **General** → scroll to the bottom → **Change visibility** → **Private**.
+2. **Actions → Build disk images → Run workflow**, choose `amd64`.
+3. When it finishes, download the `anaconda-iso` artifact from the run's page.
+
+(You can make the repository public again afterwards if you want.)
 
 ## 4. Try it in a VM first
 
@@ -30,6 +38,36 @@ Windows 11 Pro includes Hyper-V:
 
 In a VM, Game Mode will be slow or may not start, because there is no real GPU. That's expected.
 The VM is for checking that the system installs, boots and the desktop works.
+
+## 5. After installing: connect to updates (one time)
+
+Because the image is private, the installed PC needs a GitHub login to download updates.
+
+1. On GitHub: **Settings → Developer settings → Personal access tokens → Tokens (classic) →
+   Generate new token (classic)**. Name it `test-updates`, tick **only** `read:packages`, and set
+   no expiration (or remember to renew it). Copy the token.
+2. On the installed PC, open a terminal (Konsole) and run:
+
+   ```
+   test-connect-updates
+   ```
+
+   Enter your computer password when asked, then paste the token.
+
+If you installed from an older ISO that doesn't have `test-connect-updates` yet, download it from
+this repository and run it:
+
+```
+curl -fsSLo /tmp/test-connect-updates https://raw.githubusercontent.com/dcallii/test/main/system_files/usr/bin/test-connect-updates
+sudo bash /tmp/test-connect-updates
+```
+
+## Using the desktop
+
+- **Game Mode → Steam menu → Power → Switch to Desktop** opens the Windows 7-style desktop.
+- The first time, a setup wizard runs and applies the Windows 7 look.
+- If the Windows 7 desktop ever breaks, sign out and choose **KDE Plasma (standard)** on the login screen.
+- To get back to Game Mode, use the **Return to Gaming Mode** shortcut on the desktop.
 
 ## Optional: image signing
 

@@ -47,6 +47,15 @@ jobs:
       id-token: write
 
     steps:
+      # The image includes Windows 7 icons/sounds/artwork that must not be shared publicly.
+      # Artifacts of a public repository can be downloaded by anyone, so refuse to build here.
+      - name: Refuse to publish installer from a public repository
+        # (Pull request builds never upload artifacts, so they are allowed.)
+        if: ${{ !github.event.repository.private && github.event_name != 'pull_request' }}
+        run: |
+          echo "::error::This repository is public. Disk images contain Windows 7 assets and would be downloadable by anyone. Make the repository private first (see SETUP.md)."
+          exit 1
+
       - name: Prepare environment
         run: |
           USER_UID=$(id -u)
@@ -76,6 +85,10 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The image is private, so the builder (which runs podman as root) needs to log in.
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Build disk images
         id: build
